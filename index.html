@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Introduction to BGP Path Attributes</title>
+    <style>
+        /* -------------------------------------------------------------
+           CSS Variables & Themes
+        ------------------------------------------------------------- */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9;
+            --border-color: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --accent-color: #2563eb;
+            --accent-hover: #1d4ed8;
+            --code-bg: #1e293b;
+            --code-text: #f8fafc;
+            --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --transition-speed: 0.3s;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --border-color: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --accent-color: #3b82f6;
+            --accent-hover: #60a5fa;
+            --code-bg: #0f172a;
+            --code-text: #e2e8f0;
+            --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.5);
+        }
+
+        /* -------------------------------------------------------------
+           Base Resets & Typography
+        ------------------------------------------------------------- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background-color var(--transition-speed), color var(--transition-speed);
+        }
+
+        h1, h2, h3, h4 {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+            line-height: 1.25;
+        }
+
+        h1 { font-size: 2.25rem; }
+        h2 { font-size: 1.75rem; margin-top: 2.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        h3 { font-size: 1.35rem; margin-top: 1.5rem; }
+
+        p {
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+
+        ul, ol {
+            margin-bottom: 1.25rem;
+            padding-left: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        li {
+            margin-bottom: 0.5rem;
+        }
+
+        a {
+            color: var(--accent-color);
+            text-decoration: none;
+            transition: color var(--transition-speed);
+        }
+
+        a:hover {
+            color: var(--accent-hover);
+        }
+
+        /* -------------------------------------------------------------
+           Layout Components
+        ------------------------------------------------------------- */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            background-color: var(--accent-color);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+
+        .theme-toggle-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background var(--transition-speed);
+        }
+
+        .theme-toggle-btn:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 2rem;
+        }
+
+        /* Sidebar Navigation */
+        aside {
+            position: sticky;
+            top: 5rem;
+            height: calc(100vh - 7rem);
+            overflow-y: auto;
+            padding-right: 1rem;
+        }
+
+        .nav-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .nav-list li {
+            margin-bottom: 0.25rem;
+        }
+
+        .nav-list a {
+            display: block;
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .nav-list a:hover, .nav-list a.active {
+            background-color: var(--bg-tertiary);
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        main {
+            min-width: 0; /* Prevents flex/grid children blowout */
+        }
+
+        /* -------------------------------------------------------------
+           Content UI Elements
+        ------------------------------------------------------------- */
+        .card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .card h3 {
+            margin-top: 0;
+        }
+
+        .accent-border-card {
+            border-left: 4px solid var(--accent-color);
+        }
+
+        /* Grid layouts for examples */
+        .analogy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .analogy-card {
+            background: var(--bg-tertiary);
+            padding: 1.25rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .analogy-card-title {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--accent-color);
+        }
+
+        /* Code/Data blocks styling */
+        .code-container {
+            background-color: var(--code-bg);
+            color: var(--code-text);
+            padding: 1.25rem;
+            border-radius: 8px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.875rem;
+            overflow-x: auto;
+            margin: 1.25rem 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .code-header {
+            color: #60a5fa;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .code-label {
+            font-size: 0.75rem;
+            background: #334155;
+            color: #f1f5f9;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        /* Visual Flow Diagram */
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            margin: 2rem auto;
+            max-width: 600px;
+        }
+
+        .flow-step {
+            background-color: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            width: 100%;
+            text-align: center;
+            font-weight: 600;
+            position: relative;
+            box-shadow: var(--card-shadow);
+            transition: all var(--transition-speed);
+        }
+
+        .flow-step:hover {
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .flow-arrow {
+            color: var(--accent-color);
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+
+        /* Tables styling */
+        .table-responsive {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            background-color: var(--bg-secondary);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+        }
+
+        th, td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* -------------------------------------------------------------
+           Interactive Attribute Table Custom search
+        ------------------------------------------------------------- */
+        .search-container {
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+
+        /* -------------------------------------------------------------
+           Interactive Simulator Styling
+        ------------------------------------------------------------- */
+        .sim-container {
+            background-color: var(--bg-secondary);
+            border: 2px solid var(--accent-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .sim-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .sim-column {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            transition: opacity 0.3s;
+        }
+
+        .sim-column.eliminated {
+            opacity: 0.5;
+            background: var(--border-color);
+            text-decoration: line-through;
+        }
+
+        .sim-column.winner {
+            border-color: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        .sim-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .badge-a { background: #3b82f6; color: white; }
+        .badge-b { background: #8b5cf6; color: white; }
+        .badge-c { background: #ec4899; color: white; }
+
+        .sim-controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all var(--transition-speed);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--border-color);
+        }
+
+        .sim-log {
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: var(--code-bg);
+            color: var(--code-text);
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            min-height: 80px;
+        }
+
+        /* Footer styling */
+        footer {
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-top: 4rem;
+        }
+
+        /* -------------------------------------------------------------
+           Responsive Rules
+        ------------------------------------------------------------- */
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            aside {
+                display: none; /* Hide sidebar list on mobile layout */
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.75rem; }
+            h2 { font-size: 1.4rem; }
+            header {
+                padding: 1rem;
+            }
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">BGP</div>
+            <div class="logo-text">Routing Academy</div>
+        </div>
+        <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle dark/light mode">
+            <span id="theme-icon">🌙</span> Dark Mode
+        </button>
+    </header>
+
+    <!-- Main Dynamic Layout -->
+    <div class="container">
+        
+        <!-- Left Sidebar Navigation for Desktops -->
+        <aside>
+            <nav>
+                <ul class="nav-list">
+                    <li><a href="#what-are-attributes" class="nav-link active">What are Attributes?</a></li>
+                    <li><a href="#why-needed" class="nav-link">Why Do We Need Them?</a></li>
+                    <li><a href="#shopping-analogy" class="nav-link">Real-Life Analogy</a></li>
+                    <li><a href="#carries-attributes" class="nav-link">Every Route Carries Attributes</a></li>
+                    <li><a href="#what-they-tell" class="nav-link">What Do They Tell Us?</a></li>
+                    <li><a href="#multiple-paths-example" class="nav-link">Multiple Paths Example</a></li>
+                    <li><a href="#where-stored" class="nav-link">Where Are They Stored?</a></li>
+                    <li><a href="#are-they-same" class="nav-link">Are They Always the Same?</a></li>
+                    <li><a href="#who-uses" class="nav-link">Who Uses Path Attributes?</a></li>
+                    <li><a href="#common-attributes" class="nav-link">Common Attributes Reference</a></li>
+                    <li><a href="#best-path-simulator" class="nav-link">Best Path Simulator</a></li>
+                    <li><a href="#best-path-selection" class="nav-link">Selection Order</a></li>
+                    <li><a href="#key-points" class="nav-link">Key Points</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Document Area -->
+        <main>
+            <!-- Title Hero Section -->
+            <section style="margin-bottom: 2rem;">
+                <h1>Introduction to BGP Path Attributes</h1>
+                <p style="font-size: 1.125rem; margin-top: 0.5rem;">
+                    Master the foundational intelligence powering Border Gateway Protocol routing policies and internet traffic engineering.
+                </p>
+            </section>
+
+            <!-- What are BGP Path Attributes -->
+            <section id="what-are-attributes" class="card">
+                <h2>What are BGP Path Attributes?</h2>
+                <p>
+                    <strong>BGP Path Attributes</strong> are pieces of information attached to every route (prefix) advertised by Border Gateway Protocol (BGP). These attributes describe the characteristics of a route and help BGP routers decide which path is the best when multiple paths exist to the same destination.
+                </p>
+                <div class="card accent-border-card" style="margin: 1rem 0 0 0; background-color: var(--bg-tertiary);">
+                    <p style="margin-bottom: 0; font-style: italic;">
+                        <strong>Key concept:</strong> Think of BGP path attributes as labels or properties attached to every route.
+                    </p>
+                </div>
+                <p style="margin-top: 1rem;">
+                    For example, if a router learns about the network <code>192.168.10.0/24</code> from three different Internet Service Providers (ISPs), each advertisement contains path attributes. BGP examines these attributes and chooses the most preferred path.
+                </p>
+            </section>
+
+            <!-- Why Do We Need Path Attributes -->
+            <section id="why-needed" class="card">
+                <h2>Why Do We Need Path Attributes?</h2>
+                <p>Imagine you want to travel from Delhi to Mumbai. There are several possible routes:</p>
+                <div class="analogy-grid">
+                    <div class="analogy-card">
+                        <div class="analogy-card-title">✈️ Flight</div>
+                        <p style="font-size: 0.9rem; margin-bottom: 0;">Fastest option</p>
+                    </div>
+                    <div class="analogy-card">
+                        <div class="analogy-card-title">🚂 Train</div>
+                        <p style="font-size: 0.9rem; margin-bottom: 0;">Cheapest option</p>
+                    </div>
+                    <div class="analogy-card">
+                        <div class="analogy-card-title">🚌 Bus</div>
+                        <p style="font-size: 0.9rem; margin-bottom: 0;">Most Stops</p>
+                    </div>
+                    <div class="analogy-card">
+                        <div class="analogy-card-title">🚗 Car</div>
+                        <p style="font-size: 0.9rem; margin-bottom: 0;">Shortest Distance</p>
+                    </div>
+                </div>
+                <p>You will choose one based on your preference.</p>
+                <p>Similarly, BGP may receive several routes to the same destination from different neighbors.</p>
+                
+                <div class="code-container">
+                    <div class="code-header">
+                        <span>Route Options</span>
+                        <span class="code-label">Destination: 172.16.10.0/24</span>
+                    </div>
+Path 1: AS100 → AS200 → AS300
+Path 2: AS100 → AS400 → AS300
+Path 3: AS100 → AS500 → AS600 → AS300</div>
+                <p>Which one should the router use?</p>
+                <p>Without path attributes, the router has no way to determine which path is better. BGP path attributes provide the information required to make that decision.</p>
+            </section>
+
+            <!-- Real-Life Analogy -->
+            <section id="shopping-analogy" class="card">
+                <h2>Real-Life Analogy</h2>
+                <p>Imagine you are shopping online. Three delivery companies can deliver the same product:</p>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Delivery Time</th>
+                                <th>Cost</th>
+                                <th>Reliability</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Company A</strong></td>
+                                <td>1 Day</td>
+                                <td>₹500</td>
+                                <td>Excellent</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Company B</strong></td>
+                                <td>2 Days</td>
+                                <td>₹200</td>
+                                <td>Good</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Company C</strong></td>
+                                <td>5 Days</td>
+                                <td>₹100</td>
+                                <td>Average</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>Each delivery option has different characteristics. Likewise, each BGP route has different characteristics called Path Attributes.</p>
+            </section>
+
+            <!-- Every BGP Route Carries Attributes -->
+            <section id="carries-attributes" class="card">
+                <h2>Every BGP Route Carries Attributes</h2>
+                <p>Whenever a BGP router advertises a route, it sends not only the destination network but also several attributes.</p>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span>BGP Update Packet Structure</span>
+                        <span class="code-label">Prefix + Attributes</span>
+                    </div>
+Destination: 10.10.10.0/24
+
+Attributes:
+  - AS Path = 100 200 300
+  - Next Hop = 192.168.1.1
+  - Local Preference = 200
+  - MED = 20
+  - Origin = IGP</div>
+                <p>The destination network remains the same. The attributes tell the receiving router how attractive that route is.</p>
+            </section>
+
+            <!-- What Do Path Attributes Tell the Router -->
+            <section id="what-they-tell" class="card">
+                <h2>What Do Path Attributes Tell the Router?</h2>
+                <p>Path attributes answer critical questions such as:</p>
+                <ul>
+                    <li>Where did this route originate?</li>
+                    <li>Which Autonomous Systems does the route pass through?</li>
+                    <li>Which next-hop IP address should be used?</li>
+                    <li>Which exit point should be preferred?</li>
+                    <li>Is this route preferred over another?</li>
+                    <li>Is this route learned internally or externally?</li>
+                    <li>Should this route be advertised to other neighbors?</li>
+                </ul>
+            </section>
+
+            <!-- Multiple Paths Example -->
+            <section id="multiple-paths-example" class="card">
+                <h2>Multiple Paths Example</h2>
+                <p>Suppose Router R1 receives three advertisements for the same destination:</p>
+                
+                <div class="code-container">
+                    <div class="code-header">
+                        <span>Prefix: 20.20.20.0/24</span>
+                    </div>
+[ Neighbor A ]
+  AS Path: 100 200
+  Local Preference: 200
+  MED: 50
+
+----------------------------------------
+
+[ Neighbor B ]
+  AS Path: 100 300
+  Local Preference: 100
+  MED: 10
+
+----------------------------------------
+
+[ Neighbor C ]
+  AS Path: 100 400 500
+  Local Preference: 100
+  MED: 20</div>
+                <p>Although all three routes reach the same destination, their attributes are different. BGP compares these attributes one by one using the BGP Best Path Selection Algorithm until only one best route remains.</p>
+            </section>
+
+            <!-- Where Are Path Attributes Stored -->
+            <section id="where-stored" class="card">
+                <h2>Where Are Path Attributes Stored?</h2>
+                <p>After receiving an update, the router processes the data through several stages:</p>
+                <div class="flow-container">
+                    <div class="flow-step">
+                        <strong>Neighbor</strong>
+                        <p style="margin: 0; font-size: 0.8rem;">Sends BGP UPDATE</p>
+                    </div>
+                    <div class="flow-arrow">▼</div>
+                    <div class="flow-step" style="border-color: var(--accent-color);">
+                        <strong>BGP UPDATE Details Received</strong>
+                        <p style="margin: 0; font-size: 0.8rem;">Destination Prefix + Path Attributes</p>
+                    </div>
+                    <div class="flow-arrow">▼</div>
+                    <div class="flow-step">
+                        <strong>BGP Table</strong>
+                        <p style="margin: 0; font-size: 0.8rem;">Stores paths & attributes</p>
+                    </div>
+                    <div class="flow-arrow">▼</div>
+                    <div class="flow-step">
+                        <strong>Compare Attributes</strong>
+                        <p style="margin: 0; font-size: 0.8rem;">Runs Best Path Selection Algorithm</p>
+                    </div>
+                    <div class="flow-arrow">▼</div>
+                    <div class="flow-step" style="background-color: var(--accent-color); color: white;">
+                        <strong>Best Path Selected</strong>
+                        <p style="margin: 0; font-size: 0.8rem; color: #f1f5f9;">Only best path is promoted</p>
+                    </div>
+                    <div class="flow-arrow">▼</div>
+                    <div class="flow-step">
+                        <strong>Routing Table (RIB)</strong>
+                        <p style="margin: 0; font-size: 0.8rem;">Installed for routing lookups</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Are Path Attributes Always the Same -->
+            <section id="are-they-same" class="card">
+                <h2>Are Path Attributes Always the Same?</h2>
+                <p><strong>No.</strong> Some attributes behave dynamically:</p>
+                <ul>
+                    <li>Never change once set.</li>
+                    <li>Can be modified by administrators via routing policies.</li>
+                    <li>Are automatically added by BGP.</li>
+                    <li>Are automatically removed by BGP.</li>
+                    <li>Are changed when crossing Autonomous Systems.</li>
+                </ul>
+                <div class="card" style="margin: 1.5rem 0 0 0; background-color: var(--bg-tertiary);">
+                    <p style="margin-bottom: 0.5rem;"><strong>Examples:</strong></p>
+                    <ul style="margin-bottom: 0;">
+                        <li><strong>AS Path</strong> grows as the route passes through more Autonomous Systems.</li>
+                        <li><strong>Next Hop</strong> may change depending on the type of BGP session.</li>
+                        <li><strong>Local Preference</strong> is used only inside an Autonomous System.</li>
+                        <li><strong>MED</strong> is typically exchanged between neighboring Autonomous Systems.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Who Uses Path Attributes -->
+            <section id="who-uses" class="card">
+                <h2>Who Uses Path Attributes?</h2>
+                <p>Path attributes are primarily used by:</p>
+                <div class="analogy-grid">
+                    <div class="analogy-card"><strong>Internet Service Providers (ISPs)</strong></div>
+                    <div class="analogy-card"><strong>Large Enterprise Networks</strong></div>
+                    <div class="analogy-card"><strong>Cloud Providers</strong></div>
+                    <div class="analogy-card"><strong>Data Centers</strong></div>
+                    <div class="analogy-card"><strong>Multi-homed Organizations</strong></div>
+                    <div class="analogy-card"><strong>Service Providers</strong></div>
+                </div>
+                <p>They help control:</p>
+                <ul>
+                    <li>Outbound traffic</li>
+                    <li>Inbound traffic</li>
+                    <li>Backup links</li>
+                    <li>Load sharing</li>
+                    <li>Preferred ISP selection</li>
+                    <li>Traffic engineering</li>
+                </ul>
+            </section>
+
+            <!-- Common BGP Path Attributes Reference -->
+            <section id="common-attributes" class="card">
+                <h2>Common BGP Path Attributes</h2>
+                <p>Search and filter the list of the most commonly used BGP path attributes:</p>
+                
+                <div class="search-container">
+                    <input type="text" id="attribute-search" class="search-input" placeholder="Search attributes by name or description...">
+                </div>
+
+                <div class="table-responsive">
+                    <table id="attributes-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 30%;">Attribute</th>
+                                <th style="width: 70%;">Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Weight</strong></td>
+                                <td>Cisco-specific attribute used to prefer one path over another on a local router.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Local Preference (LOCAL_PREF)</strong></td>
+                                <td>Chooses the preferred exit point from an Autonomous System. Higher value is preferred.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>AS Path</strong></td>
+                                <td>Lists the Autonomous Systems the route has traversed. Shorter path is generally preferred.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Origin</strong></td>
+                                <td>Indicates how the route entered BGP (IGP, EGP, or Incomplete).</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Multi-Exit Discriminator (MED)</strong></td>
+                                <td>Suggests the preferred entry point into an Autonomous System. Lower value is preferred.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Next Hop</strong></td>
+                                <td>Specifies the IP address of the next router to reach the destination.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Community</strong></td>
+                                <td>Groups routes together so common routing policies can be applied.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Atomic Aggregate</strong></td>
+                                <td>Indicates that route aggregation has removed some routing details.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Aggregator</strong></td>
+                                <td>Identifies the router and AS that created an aggregated route.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Originator ID</strong></td>
+                                <td>Used by Route Reflectors to identify the router that originally advertised the route.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Cluster List</strong></td>
+                                <td>Prevents routing loops in Route Reflector environments.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Simulator Widget -->
+            <section id="best-path-simulator" class="sim-container">
+                <h2>Interactive Best Path Selection Simulator</h2>
+                <p>
+                    See BGP in action! Compare the routes received for destination <code>20.20.20.0/24</code> from the <strong>Multiple Paths Example</strong>. Walk through the decision algorithm steps to see how Neighbor A is dynamically selected.
+                </p>
+
+                <div class="sim-grid">
+                    <!-- Neighbor A Card -->
+                    <div id="card-neighbor-a" class="sim-column">
+                        <span class="sim-badge badge-a">Neighbor A</span>
+                        <div style="margin-top: 0.5rem;">
+                            <strong>Local Preference:</strong> 200<br>
+                            <strong>AS Path Length:</strong> 2 (AS 100, 200)<br>
+                            <strong>MED:</strong> 50
+                        </div>
+                    </div>
+                    <!-- Neighbor B Card -->
+                    <div id="card-neighbor-b" class="sim-column">
+                        <span class="sim-badge badge-b">Neighbor B</span>
+                        <div style="margin-top: 0.5rem;">
+                            <strong>Local Preference:</strong> 100<br>
+                            <strong>AS Path Length:</strong> 2 (AS 100, 300)<br>
+                            <strong>MED:</strong> 10
+                        </div>
+                    </div>
+                    <!-- Neighbor C Card -->
+                    <div id="card-neighbor-c" class="sim-column">
+                        <span class="sim-badge badge-c">Neighbor C</span>
+                        <div style="margin-top: 0.5rem;">
+                            <strong>Local Preference:</strong> 100<br>
+                            <strong>AS Path Length:</strong> 3 (AS 100, 400, 500)<br>
+                            <strong>MED:</strong> 20
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sim-controls">
+                    <button class="btn btn-primary" id="btn-run-sim">Run Best Path Selection Step</button>
+                    <button class="btn btn-secondary" id="btn-reset-sim">Reset Simulator</button>
+                </div>
+
+                <div id="sim-log" class="sim-log">
+                    Ready. Click "Run Best Path Selection Step" to start comparing attributes.
+                </div>
+            </section>
+
+            <!-- Path Attributes Drive Best Path Selection -->
+            <section id="best-path-selection" class="card">
+                <h2>Path Attributes Drive Best Path Selection</h2>
+                <p>When multiple routes exist, BGP evaluates their attributes in a specific order. Simplified, the decision process includes:</p>
+                <ol>
+                    <li><strong>Highest Weight</strong> (Cisco only)</li>
+                    <li><strong>Highest Local Preference</strong></li>
+                    <li><strong>Prefer locally originated routes</strong></li>
+                    <li><strong>Shortest AS Path</strong></li>
+                    <li><strong>Lowest Origin type</strong> (IGP preferred over EGP, then Incomplete)</li>
+                    <li><strong>Lowest MED</strong></li>
+                    <li><strong>Prefer eBGP routes</strong> over iBGP</li>
+                    <li><strong>Lowest IGP cost</strong> to the Next Hop</li>
+                    <li><strong>Additional tie-breakers</strong> (such as oldest path, lowest router ID, and lowest neighbor IP address) if needed.</li>
+                </ol>
+                <div class="card accent-border-card" style="margin-top: 1.25rem; background-color: var(--bg-tertiary);">
+                    <p style="margin-bottom: 0;">
+                        <strong>Crucial Rule:</strong> BGP stops comparing once it finds a difference that determines the better path.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Key Points to Remember -->
+            <section id="key-points" class="card">
+                <h2>Key Points to Remember</h2>
+                <ul>
+                    <li>Path attributes are the foundation of BGP routing decisions.</li>
+                    <li>Every BGP route carries one or more path attributes.</li>
+                    <li>Path attributes describe the quality and characteristics of a route.</li>
+                    <li>BGP uses these attributes to compare multiple routes to the same destination.</li>
+                    <li>The route with the most preferred attributes becomes the best path and is installed in the routing table.</li>
+                    <li>Network engineers can manipulate many path attributes to implement traffic engineering, redundancy, and routing policies.</li>
+                </ul>
+            </section>
+
+            <!-- Summary -->
+            <section id="summary" class="card">
+                <h2>Summary</h2>
+                <p>
+                    BGP Path Attributes are the intelligence behind BGP routing. Instead of simply choosing the shortest route, BGP evaluates a rich set of attributes that reflect routing policies, business relationships, and network preferences. Understanding these attributes is essential for mastering BGP, as they determine how traffic enters, exits, and traverses Autonomous Systems across the Internet.
+                </p>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Footer Area -->
+    <footer>
+        <p>&copy; 2026 BGP Routing Academy. Created for network engineers and IT professionals.</p>
+    </footer>
+
+    <!-- JavaScript For Interactivity -->
+    <script>
+        /* -------------------------------------------------------------
+           Theme Toggle Functionality
+        ------------------------------------------------------------- */
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        
+        // Check for saved user preference, otherwise default to Light
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeUI(savedTheme);
+
+        themeToggleBtn.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeUI(newTheme);
+        });
+
+        function updateThemeUI(theme) {
+            if (theme === 'dark') {
+                themeIcon.textContent = '☀️';
+                themeToggleBtn.innerHTML = '☀️ Light Mode';
+            } else {
+                themeIcon.textContent = '🌙';
+                themeToggleBtn.innerHTML = '🌙 Dark Mode';
+            }
+        }
+
+        /* -------------------------------------------------------------
+           ScrollSpy Implementation (Highlight active section in sidebar)
+        ------------------------------------------------------------- */
+        const sections = document.querySelectorAll('main section');
+        const navLinks = document.querySelectorAll('aside nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (pageYOffset >= (sectionTop - 150)) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === `#${current}`) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        /* -------------------------------------------------------------
+           Dynamic Table Search/Filtering
+        ------------------------------------------------------------- */
+        const searchInput = document.getElementById('attribute-search');
+        const tableRows = document.querySelectorAll('#attributes-table tbody tr');
+
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+
+            tableRows.forEach(row => {
+                const attributeName = row.cells[0].textContent.toLowerCase();
+                const attributePurpose = row.cells[1].textContent.toLowerCase();
+
+                if (attributeName.includes(searchTerm) || attributePurpose.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+
+        /* -------------------------------------------------------------
+           Interactive BGP Selection Algorithm Simulator
+        ------------------------------------------------------------- */
+        let simStep = 0;
+        const btnRunSim = document.getElementById('btn-run-sim');
+        const btnResetSim = document.getElementById('btn-reset-sim');
+        const simLog = document.getElementById('sim-log');
+
+        const cardA = document.getElementById('card-neighbor-a');
+        const cardB = document.getElementById('card-neighbor-b');
+        const cardC = document.getElementById('card-neighbor-c');
+
+        function resetSimulator() {
+            simStep = 0;
+            simLog.innerHTML = 'Ready. Click "Run Best Path Selection Step" to start comparing attributes.';
+            
+            // Remove helper classes
+            cardA.className = 'sim-column';
+            cardB.className = 'sim-column';
+            cardC.className = 'sim-column';
+            
+            btnRunSim.disabled = false;
+            btnRunSim.textContent = 'Run Best Path Selection Step';
+        }
+
+        function runSimulatorStep() {
+            simStep++;
+            
+            if (simStep === 1) {
+                // Step 1: Weight Comparison
+                simLog.innerHTML = "<strong>Step 1: Check Weight.</strong> All routes have default weight (0). There is no difference. Moving to the next step...";
+                
+            } else if (simStep === 2) {
+                // Step 2: Local Preference Comparison
+                simLog.innerHTML = "<strong>Step 2: Compare Local Preference (Highest is preferred).</strong><br>" + 
+                                   "• Neighbor A: Local Pref = 200<br>" +
+                                   "• Neighbor B: Local Pref = 100<br>" +
+                                   "• Neighbor C: Local Pref = 100<br>" +
+                                   "<strong>Result:</strong> Neighbor A has the highest Local Preference! Neighbors B and C are eliminated.";
+                
+                cardB.classList.add('eliminated');
+                cardC.classList.add('eliminated');
+                cardA.classList.add('winner');
+                
+                btnRunSim.disabled = true;
+                btnRunSim.textContent = 'Simulation Complete';
+            }
+        }
+
+        btnRunSim.addEventListener('click', runSimulatorStep);
+        btnResetSim.addEventListener('click', resetSimulator);
+    </script>
+</body>
+</html>
